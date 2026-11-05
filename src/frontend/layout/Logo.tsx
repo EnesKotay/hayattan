@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 
 type LogoProps = {
   size?: "sm" | "md" | "lg";
@@ -25,11 +25,12 @@ export function Logo({ size = "lg", showTagline = true, centered = true, iconSca
     >
       <Link
         href="/"
+        transitionTypes={["book-back"]}
         className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
       >
         <div className="relative overflow-hidden rounded-full border border-border bg-background">
           <Image
-            src="/amblem.jpg"
+            src="/amblem.webp"
             alt="Hayattan.Net Amblem"
             width={iconSize}
             height={iconSize}

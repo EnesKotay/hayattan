@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { repository } from "@/backend/modules/data/repository";
 import { auth } from "@/backend/modules/auth/auth";
-import Image from "next/image";
+import Image from "@/frontend/ui/ResponsiveImage";
 import Link from "next/link";
 import { isExternalImageUrl, isValidImageSrc } from "@/shared/media/image";
 

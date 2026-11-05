@@ -1,5 +1,5 @@
 import { ArticleImage } from "@/frontend/features/articles/ArticleImage";
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import type { Prisma } from "@prisma/client";
 import { repository } from "@/backend/modules/data/repository";
 import { getAdSlots } from "@/backend/modules/advertising/actions";

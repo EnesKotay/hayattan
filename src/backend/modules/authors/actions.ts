@@ -49,6 +49,7 @@ export async function createYazar(formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/yazarlar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/eski-yazilar");
   revalidatePath("/admin/yazarlar");
   revalidatePath("/sitemap.xml");
@@ -94,6 +95,7 @@ export async function updateYazar(id: string, formData: FormData) {
   }
   revalidatePath("/");
   revalidatePath("/yazarlar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/eski-yazilar");
   revalidatePath("/admin/yazarlar");
   revalidatePath("/sitemap.xml");
@@ -110,6 +112,7 @@ export async function deleteYazar(id: string) {
   revalidatePath("/");
   revalidatePath("/yazilar");
   revalidatePath("/yazarlar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/eski-yazilar");
   revalidatePath("/admin/yazilar");
   revalidatePath("/admin/yazarlar");

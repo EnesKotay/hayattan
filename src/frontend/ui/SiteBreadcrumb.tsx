@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 
 export type BreadcrumbItem = { href: string; label: string };
 

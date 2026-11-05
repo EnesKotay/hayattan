@@ -1,4 +1,3 @@
-import { Reveal } from "@/frontend/ui/Reveal";
 import { repository, runInBatches } from "@/backend/modules/data/repository";
 import { getAdSlots } from "@/backend/modules/advertising/actions";
 import { AdSlot } from "@/frontend/features/advertising/AdSlot";
@@ -7,7 +6,7 @@ import { SonYazilar } from "@/frontend/features/home/SonYazilar";
 import { YazarlarBolumu } from "@/frontend/features/authors/YazarlarBolumu";
 import type { Metadata } from "next";
 import { generateWebSiteSchema, serializeJsonLd } from "@/backend/modules/content/seo";
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { getHomeCategories } from "@/backend/modules/categories/home-categories";
 
 export const metadata: Metadata = {
@@ -162,9 +161,7 @@ export default async function HomePage() {
           ekran okuyucu / arama motoru tarafında gizli bir h1 ile karşılığını veriyoruz. */}
       <h1 className="sr-only">Hayattan.Net — Hayatın Engelsiz Tarafı</h1>
 
-      <Reveal width="100%" delay={0.15}>
-        <Slider items={sliderItems} emptyMessage="Henüz haber yok. Admin panelinden haber ekleyebilirsiniz." />
-      </Reveal>
+      <Slider items={sliderItems} emptyMessage="Henüz haber yok. Admin panelinden haber ekleyebilirsiniz." />
 
       {/* Manşetin ardından gelen sakin reklam alanı */}
       <div className="container mx-auto px-4 py-5 md:py-7">

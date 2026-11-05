@@ -1,7 +1,7 @@
 import { ArticleImage } from "@/frontend/features/articles/ArticleImage";
 import { isExternalImageUrl, isValidImageSrc, normalizeImageUrl } from "@/shared/media/image";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
 import { repository } from "@/backend/modules/data/repository";

@@ -3,8 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
+import { Title as DialogTitle } from "@radix-ui/react-dialog";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
+import { SessionProvider } from "@/frontend/providers/SessionProvider";
+
+type CommandMenuProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 interface SearchResult {
     id: string;
@@ -13,8 +17,11 @@ interface SearchResult {
     type: "yazi" | "kategori" | "yazar";
 }
 
-export function CommandMenu() {
-    const [open, setOpen] = React.useState(false);
+export function CommandMenu(props: CommandMenuProps) {
+    return <SessionProvider><CommandMenuContent {...props} /></SessionProvider>;
+}
+
+function CommandMenuContent({ open, onOpenChange: setOpen }: CommandMenuProps) {
     const [query, setQuery] = React.useState("");
     const [results, setResults] = React.useState<SearchResult[]>([]);
     const [isLoading, setIsLoading] = React.useState(false);
@@ -22,48 +29,37 @@ export function CommandMenu() {
     const { setTheme } = useTheme();
     const { data: session } = useSession();
 
-    // Toggle with Ctrl+K or Cmd+K
-    React.useEffect(() => {
-        const down = (e: KeyboardEvent) => {
-            if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                setOpen((open) => !open);
-            }
-        };
-
-        document.addEventListener("keydown", down);
-        return () => document.removeEventListener("keydown", down);
-    }, []);
-
     // Debounced search
     React.useEffect(() => {
-        if (query.length < 2) {
+        if (!open || query.length < 2) {
             setResults([]);
+            setIsLoading(false);
             return;
         }
 
         setIsLoading(true);
+        const controller = new AbortController();
         const timer = setTimeout(async () => {
             try {
-                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-                if (response.ok) {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+                if (response.ok && !controller.signal.aborted) {
                     const data = await response.json();
                     setResults(data.results || []);
                 }
             } catch (error) {
-                console.error("Search error:", error);
+                if (!controller.signal.aborted) console.error("Search error:", error);
             } finally {
-                setIsLoading(false);
+                if (!controller.signal.aborted) setIsLoading(false);
             }
         }, 300);
 
-        return () => clearTimeout(timer);
-    }, [query]);
+        return () => { clearTimeout(timer); controller.abort(); };
+    }, [query, open]);
 
     const runCommand = React.useCallback((command: () => unknown) => {
         setOpen(false);
         command();
-    }, []);
+    }, [setOpen]);
 
     const typeLabels = {
         yazi: "Yazı",
@@ -84,9 +80,11 @@ export function CommandMenu() {
             open={open}
             onOpenChange={setOpen}
             label="Global Command Menu"
+            contentClassName="fixed inset-0 z-[100]"
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
         >
             <div className="w-full max-w-lg overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-950">
+                <DialogTitle className="sr-only">Site içinde ara ve gezin</DialogTitle>
                 <Command.Input
                     value={query}
                     onValueChange={setQuery}

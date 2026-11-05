@@ -72,9 +72,11 @@ test("öneriler tekrar etmez; okuma ve tıklama olayları tek kez gönderilir", 
 });
 
 test("ölçüm API geçersiz olayları reddeder", async ({ request }) => {
-  const response = await request.post("/api/engagement/reader", { data: { articleId: "missing", events: ["unknown"] } });
+  // Keep payload validation independent of the browser suite's per-IP API budget.
+  const headers = { "x-forwarded-for": "192.0.2.42" };
+  const response = await request.post("/api/engagement/reader", { headers, data: { articleId: "missing", events: ["unknown"] } });
   expect(response.status()).toBe(400);
-  const crossSite = await request.post("/api/engagement/reader", { headers: { origin: "https://example.com" }, data: { articleId: "missing", events: ["start"] } });
+  const crossSite = await request.post("/api/engagement/reader", { headers: { ...headers, origin: "https://example.com" }, data: { articleId: "missing", events: ["start"] } });
   expect(crossSite.status()).toBe(403);
 });
 
@@ -85,5 +87,6 @@ test("arama önerisi bulunmasa da Enter sonuç sayfasını açar", async ({ page
   const input = page.getByRole("combobox", { name: "Arama", exact: true });
   await input.fill("bulunamayankelime");
   await input.press("Enter");
-  await expect(page).toHaveURL(/arama\?q=bulunamayankelime/);
+  // Server-rendered search can wait for remote database reads before committing.
+  await expectLoaded(page).toHaveURL(/arama\?q=bulunamayankelime/);
 });

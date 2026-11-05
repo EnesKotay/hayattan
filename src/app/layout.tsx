@@ -3,7 +3,6 @@ import { Source_Sans_3, Merriweather } from "next/font/google";
 import { Header } from "@/frontend/layout/Header";
 import { getMenuItems } from "@/backend/modules/navigation/actions";
 import { Footer } from "@/frontend/layout/Footer";
-import { SessionProvider } from "@/frontend/providers/SessionProvider";
 import { SkipLink } from "@/frontend/ui/SkipLink";
 import { BackToTop } from "@/frontend/ui/BackToTop";
 import { ReadingProgress } from "@/frontend/ui/ReadingProgress";
@@ -11,8 +10,8 @@ import { ThemeProvider } from "@/frontend/providers/ThemeProvider";
 import { AccessibilityProvider } from "@/frontend/providers/AccessibilityProvider";
 import { ToastProvider } from "@/frontend/ui/toast/ToastProvider";
 import { ToastContainer } from "@/frontend/ui/toast/Toast";
-import { CommandMenu } from "@/frontend/layout/CommandMenu";
-import { ProgressBar } from "@/frontend/ui/ProgressBar";
+import { DeferredCommandMenu } from "@/frontend/layout/DeferredCommandMenu";
+import { BookTransition } from "@/frontend/layout/BookTransition";
 import { GoogleAnalytics } from "@/frontend/ui/GoogleAnalytics";
 import { PublicOnly } from "@/frontend/layout/PublicOnly";
 import { PwaInstallPrompt } from "@/frontend/ui/PwaInstallPrompt";
@@ -103,25 +102,23 @@ export default async function RootLayout({
         <ToastProvider>
           <ThemeProvider>
             <AccessibilityProvider>
-              <SessionProvider>
-                <CommandMenu />
-                <SkipLink />
-                <ProgressBar />
-                <PublicOnly>
-                  <Header navItems={menuItems} />
-                  <ReadingProgress />
-                </PublicOnly>
-                <main id="main-content" className="min-h-full flex-1 bg-background">
-                  {children}
-                </main>
-                <PublicOnly>
-                  <Footer />
-                  <BackToTop />
-                  <PwaInstallPrompt />
-                </PublicOnly>
-                <ToastContainer />
-                <GoogleAnalytics />
-              </SessionProvider>
+              <DeferredCommandMenu />
+              <SkipLink />
+              <BookTransition />
+              <PublicOnly>
+                <Header navItems={menuItems} />
+                <ReadingProgress />
+              </PublicOnly>
+              <main id="main-content" className="min-h-full flex-1 bg-background">
+                {children}
+              </main>
+              <PublicOnly>
+                <Footer />
+                <BackToTop />
+                <PwaInstallPrompt />
+              </PublicOnly>
+              <ToastContainer />
+              <GoogleAnalytics />
             </AccessibilityProvider>
           </ThemeProvider>
         </ToastProvider>

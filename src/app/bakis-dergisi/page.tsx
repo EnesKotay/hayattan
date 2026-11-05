@@ -1,5 +1,5 @@
 import { ArticleImage } from "@/frontend/features/articles/ArticleImage";
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { repository } from "@/backend/modules/data/repository";
 import type { Metadata } from "next";
 

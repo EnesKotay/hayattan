@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import { isValidImageSrc, normalizeImageUrl } from "@/shared/media/image";
 
 type Yazar = {

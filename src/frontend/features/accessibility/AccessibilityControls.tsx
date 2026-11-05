@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { useAccessibility, type FontSizePreference } from "@/frontend/providers/AccessibilityProvider";
 
 type AccessibilityControlsProps = {

@@ -1,6 +1,6 @@
 import { isExternalImageUrl, normalizeImageUrl } from "@/shared/media/image";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import { notFound } from "next/navigation";
 import { repository } from "@/backend/modules/data/repository";
 import { SiteBreadcrumb } from "@/frontend/ui/SiteBreadcrumb";

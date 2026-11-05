@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/frontend/ui/ResponsiveImage";
 
 type OnizleData = {
   title: string;

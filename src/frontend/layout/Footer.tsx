@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { NewsletterForm } from "@/frontend/features/newsletter/NewsletterForm";
 
 const footerLinks = [

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import "@/frontend/styles/menu-motion.css";
+import { LinkPendingIndicator } from "@/frontend/ui/ProgressBar";
 import { useState, useEffect, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
 import { SearchWithSuggestions } from "@/frontend/features/search/SearchWithSuggestions";
 import { ThemeSelector } from "@/frontend/features/accessibility/ThemeSelector";
 import { AccessibilityControls } from "@/frontend/features/accessibility/AccessibilityControls";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   HomeIcon,
   UsersIcon,
@@ -81,81 +83,59 @@ export function MobileMenu({ navItems: propNavItems }: { navItems?: NavItem[] })
   const navItems = propNavItems || defaultNavItems;
   const isActive = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  // Prevent scroll when menu is open
+  // A portal must close when its responsive trigger becomes hidden.
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-    return () => { document.body.style.overflow = "unset"; };
-  }, [isOpen]);
+    const breakpoints = [window.matchMedia("(min-width: 768px)"), window.matchMedia("(min-width: 1024px)")];
+    const close = () => setIsOpen(false);
+    breakpoints.forEach(query => query.addEventListener("change", close));
+    return () => breakpoints.forEach(query => query.removeEventListener("change", close));
+  }, []);
 
   return (
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
     <div className="lg:hidden">
       {/* Menü Butonu */}
+      <Dialog.Trigger asChild>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
         className={`relative z-[60] flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${isOpen ? "border-primary bg-primary text-white" : "border-border bg-muted-bg/70 text-foreground hover:bg-muted-bg"
           }`}
         aria-label={isOpen ? "Menüyü kapat" : "Menüyü aç"}
         aria-expanded={isOpen}
       >
-        <div className="relative h-6 w-6">
-          <motion.span
-            animate={isOpen ? { rotate: 45, y: 0, width: "1.25rem" } : { rotate: 0, y: -6, width: "1.5rem" }}
-            className="absolute left-1/2 top-1/2 h-0.5 -translate-x-1/2 bg-current"
-          />
-          <motion.span
-            animate={isOpen ? { opacity: 0, x: -20 } : { opacity: 1, x: "-50%" }}
-            className="absolute left-1/2 top-1/2 h-0.5 w-6 bg-current"
-          />
-          <motion.span
-            animate={isOpen ? { rotate: -45, y: 0, width: "1.25rem" } : { rotate: 0, y: 6, width: "1.5rem" }}
-            className="absolute left-1/2 top-1/2 h-0.5 -translate-x-1/2 bg-current"
-          />
-        </div>
+        <span className="mobile-menu-icon" data-open={isOpen} aria-hidden="true">
+          <span /><span /><span />
+        </span>
       </button>
+      </Dialog.Trigger>
 
-      <AnimatePresence>
-        {isOpen && (
-          <>
+      <Dialog.Portal>
             {/* Overlay - Modern Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-foreground/20 backdrop-blur-sm"
-              onClick={() => setIsOpen(false)}
-            />
+            <Dialog.Overlay className="fixed inset-0 z-[60] bg-foreground/20 backdrop-blur-sm" />
 
             {/* Menü Paneli - Premium Design */}
-            <motion.nav
-              initial={{ x: "100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "100%", opacity: 0 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="fixed right-0 top-0 z-50 flex h-[100dvh] w-full max-w-[360px] flex-col border-l border-border bg-background/96 p-5 shadow-premium-xl backdrop-blur-xl"
-              aria-label="Mobil navigasyon"
+            <Dialog.Content
+              aria-describedby={undefined}
+              className="mobile-menu-panel fixed right-0 top-0 z-[61] flex h-[100dvh] w-full max-w-[360px] flex-col border-l border-border bg-background/96 p-5 shadow-premium-xl backdrop-blur-xl"
             >
+              <Dialog.Title className="sr-only">Site menüsü</Dialog.Title>
+              <Dialog.Close asChild>
+                <button type="button" aria-label="Menüyü kapat" className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-xl border border-primary bg-primary text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span className="mobile-menu-icon" data-open="true" aria-hidden="true"><span /><span /><span /></span>
+                </button>
+              </Dialog.Close>
+              <nav aria-label="Mobil navigasyon" className="flex min-h-0 flex-1 flex-col" onClick={(event) => { if ((event.target as Element).closest("a")) setIsOpen(false); }}>
               <div className="mt-14 flex flex-1 flex-col gap-7 overflow-y-auto px-1 py-4 scrollbar-hide">
                 {/* Logo or Title Placeholder in Menu */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
+                <div
                   className="mb-1 flex items-center gap-3"
                 >
                   <div className="h-8 w-1 bg-primary rounded-full" />
                   <span className="font-serif text-xl font-bold tracking-tight text-foreground">Hayattan.Net</span>
-                </motion.div>
+                </div>
 
                 {/* Arama Bölümü - Premium Input Look */}
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 }}
+                <div
                   className="flex flex-col gap-4"
                 >
                   <span className="ml-1 text-xs font-semibold text-muted">Keşfet</span>
@@ -164,25 +144,22 @@ export function MobileMenu({ navItems: propNavItems }: { navItems?: NavItem[] })
                       <SearchWithSuggestions />
                     </div>
                   </div>
-                </motion.div>
+                </div>
 
                 {/* Navigasyon Linkleri - Staggered Entry */}
                 <div className="flex flex-col gap-3">
-                  <motion.span
-                    initial={{ opacity: 0, x: -5 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.2 }}
+                  <span
                     className="ml-1 text-xs font-semibold text-muted"
                   >
                     Menü
-                  </motion.span>
+                  </span>
                   <ul className="flex flex-col gap-2">
-                    {navItems.map((item, i) => (
-                      <motion.li
+                    {navItems.map((item) => (
+                      <li
                         key={item.href}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.25 + i * 0.04, ease: [0.23, 1, 0.32, 1] }}
+
+
+
                       >
                         <Link
                           href={item.href}
@@ -195,19 +172,17 @@ export function MobileMenu({ navItems: propNavItems }: { navItems?: NavItem[] })
                             {item.icon || <ArrowRightIcon className="w-5 h-5" />}
                           </span>
                           <span className="relative flex-1 font-sans">{item.label}</span>
+                          <LinkPendingIndicator />
                           <ArrowRightIcon className="relative h-4 w-4 text-muted group-hover:text-primary" />
                         </Link>
-                      </motion.li>
+                      </li>
                     ))}
                   </ul>
                 </div>
 
                 {/* Alt Bölüm: Tema & Sosyal Medya */}
                 <div className="mt-auto space-y-7 border-t border-border pt-6">
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.6 }}
+                  <div
                     className="space-y-4 px-2"
                   >
                     <div className="flex items-center justify-between">
@@ -218,39 +193,36 @@ export function MobileMenu({ navItems: propNavItems }: { navItems?: NavItem[] })
                       <ThemeSelector variant="inline" />
                     </div>
                     <AccessibilityControls variant="inline" />
-                  </motion.div>
+                  </div>
 
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.7 }}
+                  <div
                     className="flex flex-col gap-5 pb-6"
                   >
                     <span className="ml-2 text-xs font-semibold text-muted">Sosyal medya</span>
                     <div className="flex justify-between gap-3 px-1">
-                      {socialLinks.map((social, i) => (
-                        <motion.a
+                      {socialLinks.map((social) => (
+                        <a
                           key={social.label}
                           href={social.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          initial={{ scale: 0.8, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ delay: 0.45 + i * 0.04, duration: 0.16 }}
+
+
+
                           className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted-bg/50 text-muted hover:border-primary hover:bg-primary hover:text-white"
                           aria-label={social.label}
                         >
                           {social.icon}
-                        </motion.a>
+                        </a>
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </div>
-            </motion.nav>
-          </>
-        )}
-      </AnimatePresence>
+              </nav>
+            </Dialog.Content>
+      </Dialog.Portal>
     </div>
+    </Dialog.Root>
   );
 }

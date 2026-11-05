@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import { normalizeImageUrl } from "@/shared/media/image";
 
 type SonYazilarYazi = {
@@ -93,7 +93,7 @@ export function SonYazilar({ yazilar }: SonYazilarProps) {
                 src={normalizeImageUrl(featured.featuredImage)!}
                 alt={featured.title}
                 fill
-                priority
+                loading="lazy"
                 className="object-cover"
                 sizes="100vw"
               />
@@ -176,7 +176,7 @@ export function SonYazilar({ yazilar }: SonYazilarProps) {
                   src={normalizeImageUrl(featured.featuredImage)!}
                   alt={featured.title}
                   fill
-                  priority
+                  loading="lazy"
                   className="object-cover"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />

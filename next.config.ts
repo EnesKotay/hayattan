@@ -49,9 +49,9 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
-    // Serve originals directly so exhausted Vercel transformation quotas cannot
-    // prevent article images and author photos from loading.
-    unoptimized: true,
+    // ResponsiveImage serves pre-generated R2 variants and bypasses the Vercel
+    // optimizer for legacy images, preserving independence from quota limits.
+    unoptimized: false,
     remotePatterns: [
       { protocol: "https", hostname: "*.r2.cloudflarestorage.com" },
       { protocol: "https", hostname: "images.unsplash.com" },

@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/frontend/ui/ResponsiveImage";
 import { useState } from "react";
 import { isExternalImageUrl, normalizeImageUrl, getBlurDataUrl } from "@/shared/media/image";
 

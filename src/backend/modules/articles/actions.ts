@@ -130,6 +130,7 @@ export async function createYazi(formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/yazilar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/admin/yazilar");
   revalidatePath("/sitemap.xml");
   redirect("/admin/yazilar?success=1");
@@ -214,6 +215,7 @@ export async function updateYazi(id: string, formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/yazilar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath(`/yazilar/${slug}`);
   revalidatePath("/admin/yazilar");
   revalidatePath("/sitemap.xml");
@@ -227,6 +229,7 @@ export async function deleteYazi(id: string) {
   await logDataDeletion(currentUser.id, "yazi", id);
   revalidatePath("/");
   revalidatePath("/yazilar");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/admin/yazilar");
   revalidatePath("/sitemap.xml");
   redirect("/admin/yazilar?deleted=1");
@@ -264,6 +267,7 @@ export async function bulkUpdateYazilar(
 
     revalidatePath("/");
     revalidatePath("/yazilar");
+    revalidatePath("/yazilar/[slug]", "page");
     revalidatePath("/admin/yazilar");
     revalidatePath("/sitemap.xml");
     return { success: true, count };

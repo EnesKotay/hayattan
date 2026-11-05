@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 
 export default function NotFound() {
   return (

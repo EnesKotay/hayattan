@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
-import { readdir, stat, unlink } from "fs/promises";
+import { readdir, stat, unlink, realpath } from "fs/promises";
 import path from "path";
 import { list, del } from "@vercel/blob";
 import { auth } from "@/backend/modules/auth/auth";
 import { r2 } from "@/backend/infrastructure/storage/r2";
-import { ListObjectsV2Command, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { ListObjectsV2Command, DeleteObjectCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { groupMediaObjects, listAllMediaObjects } from "@/backend/infrastructure/storage/media-objects";
+import { isResponsiveImage, responsiveImageSources } from "@/shared/media/responsive-image";
 
 const UPLOAD_DIR = "public/uploads";
+
+function r2KeyFromUrl(value: string, publicBase: string | undefined): string {
+    try {
+        if (value.startsWith("/api/r2/file/")) {
+            return decodeURIComponent(new URL(value, "http://local").pathname.slice("/api/r2/file/".length));
+        }
+        if (!publicBase) return "";
+        const base = new URL(publicBase);
+        const url = new URL(value);
+        const prefix = base.pathname.replace(/\/+$/, "") + "/";
+        if (url.origin !== base.origin || !url.pathname.startsWith(prefix)) return "";
+        return decodeURIComponent(url.pathname.slice(prefix.length));
+    } catch {
+        return "";
+    }
+}
 
 export async function GET(request: Request) {
     try {
@@ -18,18 +36,17 @@ export async function GET(request: Request) {
         // --- 1. Cloudflare R2 (Preferred) ---
         if (process.env.R2_BUCKET_NAME) {
             try {
-                const command = new ListObjectsV2Command({
+                const contents = await listAllMediaObjects(token => r2.send(new ListObjectsV2Command({
                     Bucket: process.env.R2_BUCKET_NAME,
                     Prefix: "uploads/",
-                });
-
-                const { Contents } = await r2.send(command);
+                    ContinuationToken: token,
+                })));
                 const publicBase = process.env.R2_PUBLIC_BASE_URL || "";
 
-                const files = (Contents || []).map((item) => {
+                const files = groupMediaObjects(contents).map((item) => {
                     const name = item.Key?.replace("uploads/", "") || "unknown";
                     return {
-                        url: publicBase ? `${publicBase}/${item.Key}` : `/api/uploads/${name}`,
+                        url: publicBase ? `${publicBase.replace(/\/$/, "")}/${item.Key}` : `/api/r2/file/${item.Key}`,
                         name: name,
                         size: item.Size || 0,
                         type: "unknown",
@@ -104,22 +121,24 @@ export async function DELETE(request: Request) {
             return NextResponse.json({ error: "Bu işlem için yönetici yetkisi gerekli." }, { status: 403 });
         }
 
-        const body = await request.json();
+        let body;
+        try { body = await request.json(); } catch {
+            return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 });
+        }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 });
+        }
         const { url, filename } = body;
 
-        if (!url && !filename) {
+        if ((url !== undefined && typeof url !== "string") ||
+            (filename !== undefined && typeof filename !== "string") ||
+            (!url && !filename) || url?.includes("\0") || filename?.includes("\0")) {
             return NextResponse.json({ error: "URL veya dosya adı gerekli." }, { status: 400 });
         }
 
         // --- 1. Cloudflare R2 (Preferred) ---
         if (process.env.R2_BUCKET_NAME) {
-            let key = "";
-            if (url) {
-                const publicBase = process.env.R2_PUBLIC_BASE_URL;
-                if (publicBase && url.startsWith(publicBase)) {
-                    key = url.replace(publicBase + "/", "");
-                }
-            }
+            let key = url ? r2KeyFromUrl(url, process.env.R2_PUBLIC_BASE_URL) : "";
             if (!key && filename) {
                 key = `uploads/${filename}`;
             }
@@ -130,6 +149,15 @@ export async function DELETE(request: Request) {
 
             if (key) {
                 try {
+                    if (isResponsiveImage(`/${key}`)) {
+                        const keys = responsiveImageSources(`/${key}`).map(source => source.slice(1));
+                        const result = await r2.send(new DeleteObjectsCommand({
+                            Bucket: process.env.R2_BUCKET_NAME,
+                            Delete: { Objects: keys.map(Key => ({ Key })) },
+                        }));
+                        if (result.Errors?.length) throw new Error("Görsel boyutları silinemedi");
+                        return NextResponse.json({ success: true });
+                    }
                     await r2.send(new DeleteObjectCommand({
                         Bucket: process.env.R2_BUCKET_NAME,
                         Key: key,
@@ -154,13 +182,21 @@ export async function DELETE(request: Request) {
         // --- 3. Local Storage (Fallback) ---
         try {
             const fileToDelete = filename || path.basename(url);
-            const filePath = path.join(process.cwd(), UPLOAD_DIR, fileToDelete);
-            const resolvedPath = path.resolve(filePath);
             const uploadDir = path.resolve(path.join(process.cwd(), UPLOAD_DIR));
-            if (!resolvedPath.startsWith(uploadDir)) {
+            const resolvedPath = path.resolve(uploadDir, fileToDelete);
+            const relative = path.relative(uploadDir, resolvedPath);
+            if (path.isAbsolute(fileToDelete) || !relative || relative === ".." ||
+                relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
                 return NextResponse.json({ error: "Geçersiz dosya yolu." }, { status: 400 });
             }
-            await unlink(filePath);
+            // A symlinked parent must not turn an in-root path into an outside deletion.
+            const actualRoot = await realpath(uploadDir);
+            const actualParent = await realpath(path.dirname(resolvedPath));
+            const relativeParent = path.relative(actualRoot, actualParent);
+            if (relativeParent === ".." || relativeParent.startsWith(".." + path.sep) || path.isAbsolute(relativeParent)) {
+                return NextResponse.json({ error: "Geçersiz dosya yolu." }, { status: 400 });
+            }
+            await unlink(path.join(actualParent, path.basename(resolvedPath)));
             return NextResponse.json({ success: true });
         } catch (fsError) {
             console.error("File delete error:", fsError);

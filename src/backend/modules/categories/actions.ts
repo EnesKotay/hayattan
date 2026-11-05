@@ -21,6 +21,7 @@ export async function createKategori(formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/kategoriler");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/admin/kategoriler");
   revalidatePath("/sitemap.xml");
   redirect("/admin/kategoriler?success=1");
@@ -42,6 +43,7 @@ export async function updateKategori(id: string, formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/kategoriler");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/admin/kategoriler");
   revalidatePath("/sitemap.xml");
   redirect("/admin/kategoriler?success=1");
@@ -52,6 +54,7 @@ export async function deleteKategori(id: string) {
   await db.kategori.delete({ where: { id } });
   revalidatePath("/");
   revalidatePath("/kategoriler");
+  revalidatePath("/yazilar/[slug]", "page");
   revalidatePath("/admin/kategoriler");
   revalidatePath("/sitemap.xml");
   redirect("/admin/kategoriler?deleted=1");

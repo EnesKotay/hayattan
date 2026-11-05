@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { repository } from "@/backend/modules/data/repository";
 import { isFotoğrafhanePageSlug, isBakisCategorySlug } from "@/backend/modules/categories/site-categories";
 

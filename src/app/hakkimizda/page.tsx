@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/frontend/ui/ResponsiveImage";
 import { getHakkimizdaContent } from "@/backend/modules/settings/about-actions";
 import { normalizeImageUrl } from "@/shared/media/image";
 

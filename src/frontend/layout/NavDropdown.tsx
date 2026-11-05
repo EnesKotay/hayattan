@@ -1,8 +1,8 @@
 "use client";
 
+import "@/frontend/styles/menu-motion.css";
 import { useEffect, useState, useRef } from "react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import Link from "@/frontend/ui/PublicLink";
 import { ChevronDownIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 
 type NavItem = { href: string; label: string; icon?: React.ElementType };
@@ -62,26 +62,22 @@ export function NavDropdown({ label, items, active = false }: NavDropdownProps) 
                 <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
             </button>
 
-            <AnimatePresence>
+            <>
                 {isOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                        transition={{ duration: 0.18, ease: "easeOut" }}
-                        className="absolute right-0 z-50 mt-3 w-64 origin-top-right rounded-[16px] border border-border bg-background/96 p-2 shadow-premium-xl backdrop-blur-xl"
+                    <div
+                        className="nav-dropdown-panel absolute right-0 z-50 mt-3 w-64 origin-top-right rounded-[16px] border border-border bg-background/96 p-2 shadow-premium-xl backdrop-blur-xl"
                         role="menu"
                     >
                         <div className="flex flex-col gap-1.5">
                             <div className="px-3 py-2">
                                 <span className="text-xs font-semibold text-muted">Keşfet</span>
                             </div>
-                            {items.map((item, index) => (
-                                <motion.div
+                            {items.map((item) => (
+                                <div
                                     key={item.href}
-                                    initial={{ opacity: 0, x: -10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: index * 0.03 + 0.1 }}
+
+
+
                                 >
                                     <Link
                                         href={item.href}
@@ -95,12 +91,12 @@ export function NavDropdown({ label, items, active = false }: NavDropdownProps) 
                                         <span className="flex-1 tracking-tight">{item.label}</span>
                                         <ChevronDownIcon className="w-4 h-4 -rotate-90 opacity-0 -translate-x-2 transition-all group-hover:opacity-50 group-hover:translate-x-0" />
                                     </Link>
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
-                    </motion.div>
+                    </div>
                 )}
-            </AnimatePresence>
+            </>
         </div>
     );
 }

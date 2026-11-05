@@ -1,10 +1,10 @@
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import type { Metadata } from "next";
 import { parseSearchFilters, searchWhere, searchHref, type SearchParams } from "@/backend/modules/search/filters";
 import { getHomeCategories } from "@/backend/modules/categories/home-categories";
 import type { Prisma } from "@prisma/client";
-import { repository } from "@/backend/modules/data/repository";
+import { repository, runInBatches } from "@/backend/modules/data/repository";
 import { createExcerptFromHtml } from "@/backend/modules/articles/utils";
 import { normalizeImageUrl } from "@/shared/media/image";
 
@@ -40,25 +40,29 @@ export default async function AramaPage({ searchParams }: SearchPageProps) {
   const orderBy: Prisma.YaziOrderByWithRelationInput[] = filters.sort === "popular"
     ? [{ viewCount: "desc" }, { publishedAt: "desc" }, { id: "asc" }]
     : [{ publishedAt: filters.sort === "oldest" ? "asc" : "desc" }, { id: "asc" }];
-  const allCategories = await repository.kategori.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } });
-  const allAuthors = await repository.yazar.findMany({ where: { ayrilmis: false }, orderBy: { name: "asc" }, select: { name: true, slug: true } });
-  const articleCount = canSearch ? await repository.yazi.count({ where }) : 0;
+  const [allCategories, allAuthors, articleCount] = await runInBatches([
+    () => repository.kategori.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+    () => repository.yazar.findMany({ where: { ayrilmis: false }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+    () => canSearch ? repository.yazi.count({ where }) : Promise.resolve(0),
+  ]);
   const pageCount = Math.max(1, Math.ceil(articleCount / 18));
   const currentPage = Math.min(filters.page, pageCount);
-  const yazilar = canSearch ? await repository.yazi.findMany({
+  const [yazilar, yazarlar, kategoriler, suggestedCategories] = await runInBatches([
+    () => canSearch && articleCount > 0 ? repository.yazi.findMany({
     where, orderBy, take: 18, skip: (currentPage - 1) * 18,
     select: { id: true, title: true, slug: true, excerpt: true, content: true, featuredImage: true,
       publishedAt: true, author: { select: { name: true, slug: true } }, kategoriler: { select: { name: true, slug: true } } },
-  }) : [];
-  const yazarlar = canSearch && query && !filtered && currentPage === 1 ? await repository.yazar.findMany({
+    }) : Promise.resolve([]),
+    () => canSearch && query && !filtered && currentPage === 1 ? repository.yazar.findMany({
     where: { ayrilmis: false, name: { contains: query, mode: "insensitive" } },
     orderBy: { name: "asc" }, take: 8, select: { id: true, name: true, slug: true, biyografi: true, photo: true },
-  }) : [];
-  const kategoriler = canSearch && query && !filtered && currentPage === 1 ? await repository.kategori.findMany({
+    }) : Promise.resolve([]),
+    () => canSearch && query && !filtered && currentPage === 1 ? repository.kategori.findMany({
     where: { name: { contains: query, mode: "insensitive" } }, orderBy: { name: "asc" }, take: 8,
     select: { id: true, name: true, slug: true, description: true },
-  }) : [];
-  const suggestedCategories = articleCount === 0 ? await getHomeCategories() : [];
+    }) : Promise.resolve([]),
+    () => articleCount === 0 ? getHomeCategories() : Promise.resolve([]),
+  ]);
 
   return (
     <div className="min-h-screen bg-muted-bg/30 py-10">

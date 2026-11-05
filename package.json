@@ -13,6 +13,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
     "test:e2e": "playwright test --config=tests/playwright.config.ts",
     "test:e2e:ui": "playwright test --config=tests/playwright.config.ts --ui",
     "postinstall": "prisma generate"
@@ -22,6 +23,7 @@
     "@aws-sdk/s3-request-presigner": "^3.986.0",
     "@heroicons/react": "^2.2.0",
     "@prisma/client": "^6.0.0",
+    "@radix-ui/react-dialog": "1.1.15",
     "@tiptap/extension-bubble-menu": "3.31.0",
     "@tiptap/extension-image": "3.31.0",
     "@tiptap/extension-link": "3.31.0",

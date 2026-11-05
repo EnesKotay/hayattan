@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import { notFound } from "next/navigation";
 import { getPageBySlug } from "@/backend/modules/pages/queries";
 import { EskiYazilarArsivi } from "@/frontend/features/archive/EskiYazilarArsivi";

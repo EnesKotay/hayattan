@@ -1,7 +1,8 @@
+import { cache } from "react";
 import { isValidImageSrc, normalizeImageUrl } from "@/shared/media/image";
 import { ArticleImage } from "@/frontend/features/articles/ArticleImage";
-import Image from "next/image";
-import Link from "next/link";
+import Image from "@/frontend/ui/ResponsiveImage";
+import Link from "@/frontend/ui/PublicLink";
 import { notFound } from "next/navigation";
 import { repository } from "@/backend/modules/data/repository";
 import { getAdSlots } from "@/backend/modules/advertising/actions";
@@ -28,38 +29,15 @@ type Props = {
 
 export const revalidate = 60;
 
-export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
-  const yazi = await repository.yazi.findFirst({
-    where: { slug, publishedAt: { lte: new Date() } },
-    select: {
-      title: true,
-      excerpt: true,
-      content: true,
-      featuredImage: true,
-      slug: true,
-      publishedAt: true,
-      updatedAt: true,
-      metaDescription: true,
-      metaKeywords: true,
-      ogImage: true,
-      imageAlt: true,
-      author: { select: { name: true, slug: true } },
-      kategoriler: { select: { name: true } },
-      etiketler: { select: { name: true } },
-    },
-  });
-
-  if (!yazi) return { title: "Yazı Bulunamadı" };
-
-  return generateYaziMetadata(yazi);
+// Build public article pages on first visit and reuse them for the ISR window.
+// Editorial previews remain under the authenticated, dynamic admin route.
+export async function generateStaticParams() {
+  return [];
 }
 
-export default async function YaziDetayPage({ params }: Props) {
-  const { slug } = await params;
-
-  const [yaziData, adSlots] = await Promise.all([
-    repository.yazi.findFirst({
+// React.cache deduplicates this read only within one render/request.
+const getPublishedArticle = cache((slug: string) =>
+  repository.yazi.findFirst({
       where: { slug, publishedAt: { lte: new Date() } },
       select: {
         id: true,
@@ -81,7 +59,23 @@ export default async function YaziDetayPage({ params }: Props) {
         kategoriler: { select: { id: true, name: true, slug: true } },
         etiketler: { select: { name: true, slug: true } },
       },
-    }),
+    })
+);
+
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  const yazi = await getPublishedArticle(slug);
+
+  if (!yazi) return { title: "Yazı Bulunamadı" };
+
+  return generateYaziMetadata(yazi);
+}
+
+export default async function YaziDetayPage({ params }: Props) {
+  const { slug } = await params;
+
+  const [yaziData, adSlots] = await Promise.all([
+    getPublishedArticle(slug),
     getAdSlots(),
   ]);
 
@@ -266,7 +260,9 @@ export default async function YaziDetayPage({ params }: Props) {
           </div>
 
           <div className="flex items-center gap-3">
-            <AuthorFollowButton authorId={yazi.authorId} authorName={yazi.author.name} className="hidden sm:inline-flex h-10 px-4 py-0" />
+            <div className="hidden sm:block">
+              <AuthorFollowButton authorId={yazi.authorId} authorName={yazi.author.name} className="h-10 px-4 py-0" />
+            </div>
             <FavoriteButton id={yazi.id} className="h-10 w-10 flex items-center justify-center rounded-full bg-muted-bg hover:bg-muted-bg/80" />
             <ShareButtons articleId={yazi.id} url={articleUrl} title={yazi.title} className="hidden sm:flex" />
           </div>

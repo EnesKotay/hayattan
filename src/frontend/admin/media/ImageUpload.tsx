@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useDropzone } from "react-dropzone";
-import Image from "next/image";
+import Image from "@/frontend/ui/ResponsiveImage";
+import { createUploadPreparation } from "./upload-preparation";
 
 type ImageUploadProps = {
   name: string;
@@ -60,11 +61,15 @@ export function ImageUpload({
   }, []);
 
   const resizeImage = (file: File): Promise<File | Blob> => {
+    // Preserve animation; the server checks animated WebP before conversion.
+    if (["image/gif", "image/webp"].includes(file.type)) return Promise.resolve(file);
     return new Promise((resolve) => {
       const reader = new FileReader();
+      reader.onerror = () => resolve(file);
       reader.readAsDataURL(file);
       reader.onload = (event) => {
         const img = new window.Image();
+        img.onerror = () => resolve(file);
         img.src = event.target?.result as string;
         img.onload = () => {
           const canvas = document.createElement("canvas");
@@ -80,7 +85,8 @@ export function ImageUpload({
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext("2d");
-          ctx?.drawImage(img, 0, 0, width, height);
+          if (!ctx) { resolve(file); return; }
+          ctx.drawImage(img, 0, 0, width, height);
 
           canvas.toBlob(
             (blob) => {
@@ -113,16 +119,40 @@ export function ImageUpload({
     setIsUploading(true);
     setUploadProgress(0);
     setImageError(false);
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
     try {
-      // Otomatik boyutlandırma ve sıkıştırma
-      const optimizedBlob = await resizeImage(file);
-      const uploadFile = optimizedBlob instanceof File ? optimizedBlob : new File([optimizedBlob], file.name.replace(/\.[^/.]+$/, "") + ".webp", { type: "image/webp" });
+      const preparation = createUploadPreparation(file, resizeImage);
 
-      // Yeni abort controller oluştur
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
+      // Prefer pre-generated sizes; oversized/unsupported files retain direct uploads.
+      const variantInput = await preparation.getVariantInput();
+      if (["image/jpeg", "image/png", "image/webp"].includes(variantInput.type) && variantInput.size <= 4 * 1024 * 1024) {
+        const form = new FormData();
+        form.set("file", variantInput);
+        try {
+          const response = await fetch("/api/r2/image", { method: "POST", body: form, signal: abortController.signal });
+          if (response.status === 401 || response.status === 403) throw new Error("Yükleme için tekrar giriş yapın.");
+          if (response.ok) {
+            const { url } = await response.json();
+            if (typeof url === "string" && url) {
+              setUploadProgress(100);
+              setImageUrl(url);
+              setInputValue(url);
+              setImageError(false);
+              setIsImageLoading(true);
+              onChange?.(url);
+              return;
+            }
+          }
+        } catch (error) {
+          if (abortController.signal.aborted) throw error;
+          // A storage/processing failure must not prevent the existing upload flow.
+          if (error instanceof Error && error.message === "Yükleme için tekrar giriş yapın.") throw error;
+        }
+      }
 
+      const uploadFile = await preparation.getDirectUploadFile();
       // 1. Presigned URL al
       const presignRes = await fetch("/api/r2/presign", {
         method: "POST",
@@ -162,9 +192,6 @@ export function ImageUpload({
         throw new Error("Yükleme başarılı ancak URL alınamadı.");
       }
 
-      // Kısa bir gecikme ile state'i güncelle (kullanıcıya progress görmesi için)
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
       setImageUrl(url);
       setInputValue(url);
       setImageError(false);
@@ -179,8 +206,10 @@ export function ImageUpload({
       setError(errorMessage);
       setUploadProgress(0);
     } finally {
-      setIsUploading(false);
-      abortControllerRef.current = null;
+      if (abortControllerRef.current === abortController) {
+        setIsUploading(false);
+        abortControllerRef.current = null;
+      }
     }
   }, [onChange]);
 

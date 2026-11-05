@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkPendingIndicator } from "@/frontend/ui/ProgressBar";
 import { MobileMenu } from "./MobileMenu";
 import { SearchWithSuggestions } from "@/frontend/features/search/SearchWithSuggestions";
 import { ThemeSelector } from "@/frontend/features/accessibility/ThemeSelector";
@@ -55,13 +56,13 @@ export function Header({ navItems: propNavItems }: { navItems?: NavItem[] }) {
               <SearchWithSuggestions />
             </div>
             <ThemeSelector />
-            <MobileMenu navItems={navItems} />
+            <MobileMenu key={pathname} navItems={navItems} />
           </div>
 
           {/* Mobile (< md): theme + hamburger */}
           <div className="flex md:hidden items-center gap-3">
             <ThemeSelector />
-            <MobileMenu navItems={navItems} />
+            <MobileMenu key={pathname} navItems={navItems} />
           </div>
         </div>
       </div>
@@ -77,6 +78,7 @@ export function Header({ navItems: propNavItems }: { navItems?: NavItem[] }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  transitionTypes={item.href === "/" ? ["book-back"] : ["book-forward"]}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={`relative block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                     isActive(item.href)
@@ -85,6 +87,7 @@ export function Header({ navItems: propNavItems }: { navItems?: NavItem[] }) {
                   }`}
                 >
                   {item.label}
+                  <LinkPendingIndicator />
                 </Link>
               </li>
             ))}

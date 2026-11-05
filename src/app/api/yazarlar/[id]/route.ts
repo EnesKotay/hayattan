@@ -1,9 +1,23 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { repository } from "@/backend/modules/data/repository";
 import { auth } from "@/backend/modules/auth/auth";
 import { titleCase } from "@/backend/modules/content/text-case";
 
 export const dynamic = "force-dynamic";
+
+function invalidateAuthorPages() {
+  revalidatePath("/");
+  revalidatePath("/yazilar");
+  revalidatePath("/yazilar/[slug]", "page");
+  revalidatePath("/yazarlar");
+  revalidatePath("/yazarlar/[slug]", "page");
+  revalidatePath("/misafir-yazarlar");
+  revalidatePath("/eski-yazilar");
+  revalidatePath("/admin/yazarlar");
+  revalidatePath("/admin/yazilar");
+  revalidatePath("/sitemap.xml");
+}
 
 const publicAuthorSelect = {
   id: true,
@@ -69,6 +83,7 @@ export async function PATCH(
     },
   });
 
+  invalidateAuthorPages();
   return NextResponse.json(yazar);
 }
 
@@ -91,5 +106,6 @@ export async function DELETE(
     await tx.yazar.delete({ where: { id } });
   });
 
+  invalidateAuthorPages();
   return NextResponse.json({ success: true });
 }

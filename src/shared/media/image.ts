@@ -20,7 +20,7 @@ export function isValidImageSrc(src: string | null | undefined): boolean {
 }
 
 /**
- * Eğer URL 'hayattan.net' domain'ini içeriyorsa (örn: https://hayattan.net/wp-content/...),
+ * Eğer URL sitenin kanonik hostname'ini kullanıyorsa (örn: https://hayattan.net/wp-content/...),
  * bunu relative path'e (/wp-content/...) çevirir.
  * Bu, Next.js'in kendi kendine (loopback) istek atıp 502 hatası vermesini engeller.
  */
@@ -30,15 +30,17 @@ export function normalizeImageUrl(url: string | null | undefined): string | null
   // Zaten relative ise dokunma
   if (url.startsWith("/")) return url;
 
-  // Kendi domainimiz ise relative yap
-  if (url.includes("hayattan.net")) {
-    try {
-      const urlObj = new URL(url);
+  try {
+    const urlObj = new URL(url);
+    if (
+      (urlObj.protocol === "https:" || urlObj.protocol === "http:") &&
+      (urlObj.hostname === "hayattan.net" || urlObj.hostname === "www.hayattan.net")
+    ) {
       return urlObj.pathname + urlObj.search;
-    } catch (e) {
-      // URL bozuksa olduğu gibi döndür
-      return url;
     }
+  } catch {
+    // URL bozuksa olduğu gibi döndür
+    return url;
   }
 
   return url;

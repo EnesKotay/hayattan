@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/frontend/ui/PublicLink";
 import { useAccessibility } from "@/frontend/providers/AccessibilityProvider";
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { ArticleImage } from "@/frontend/features/articles/ArticleImage";
+import { LeadDepth } from "./LeadDepth";
+import depth from "./LeadDepth.module.css";
 
 /** Ana sayfa manşetinde gösterilecek öğe (Haber veya Yazı). */
 export type SliderItem = {
@@ -140,7 +142,7 @@ export function Slider({ items, emptyMessage = "Henüz haber yok." }: SliderProp
       }}
     >
       <div className="container mx-auto px-4 md:px-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-4 flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-primary">Hayattan seçkiler</p>
             <h2 className="mt-1 font-serif text-2xl font-bold tracking-tight text-foreground md:text-3xl">
@@ -152,7 +154,7 @@ export function Slider({ items, emptyMessage = "Henüz haber yok." }: SliderProp
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" disabled={reducedMotion}
                 onClick={() => setIsPaused(!isPaused)}
-                className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-60"
+                className="min-h-11 w-36 shrink-0 rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-60"
                 aria-label={reducedMotion || isPaused ? "Otomatik manşet geçişini başlat" : "Otomatik manşet geçişini durdur"}>
                 {reducedMotion ? "Hareket kapalı" : isPaused ? "Başlat" : "Duraklat"}
               </button>
@@ -186,46 +188,55 @@ export function Slider({ items, emptyMessage = "Henüz haber yok." }: SliderProp
             onTouchEnd={handleTouchEnd}
             className="min-w-0" aria-live={rotationStopped ? "polite" : "off"} aria-atomic="true"
           >
-            <StoryLink
-              item={lead}
-              className="group relative block min-h-[390px] overflow-hidden rounded-[20px] bg-foreground shadow-premium md:min-h-[510px]"
-            >
-              <div
-                className="absolute inset-0 transition-opacity duration-400"
-                style={{ opacity: isAnimating ? 0 : 1 }}
+            <LeadDepth enabled={isReady && !reducedMotion}>
+              <StoryLink
+                item={lead}
+                className={`${depth.surface} group relative block min-h-[390px] overflow-hidden rounded-[20px] bg-foreground shadow-premium md:min-h-[510px]`}
               >
-                <ArticleImage
-                  src={lead.imageUrl}
-                  alt={lead.title}
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 70vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
-                />
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
-              <div
-                className="relative flex min-h-[390px] flex-col justify-end max-w-4xl p-5 md:min-h-[510px] md:p-9 lg:p-11 transition-all duration-400"
-                style={{ opacity: isAnimating ? 0 : 1, transform: isAnimating ? "translateY(8px)" : "translateY(0)" }}
-              >
-                <span className="inline-flex self-start rounded-full bg-white/92 px-3 py-1.5 text-sm font-semibold text-primary">
-                  Manşet
-                </span>
-                <h3 className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-[1.12] tracking-tight text-white md:text-5xl">
-                  {lead.title}
-                </h3>
-                {lead.excerpt && (
-                  <p className="mt-4 max-w-2xl line-clamp-2 text-base leading-relaxed text-white/82 md:text-lg">
-                    {lead.excerpt}
-                  </p>
-                )}
-                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/72">
-                  {lead.authorName && <span className="font-semibold text-white">{lead.authorName}</span>}
-                  {lead.authorName && lead.publishedAt && <span aria-hidden>•</span>}
-                  {lead.publishedAt && <time dateTime={new Date(lead.publishedAt).toISOString()}>{formatDate(lead.publishedAt)}</time>}
+                <div className={depth.photo}>
+                  <div className={depth.image}>
+                    <div
+                      className="absolute inset-0 transition-opacity duration-400"
+                      style={{ opacity: isAnimating ? 0 : 1 }}
+                    >
+                      <ArticleImage
+                        src={lead.imageUrl}
+                        alt={lead.title}
+                        priority
+                        sizes="(max-width: 1024px) 100vw, 70vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-
-            </StoryLink>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
+                <div className={depth.light} aria-hidden="true" />
+                <div className={depth.content}>
+                  <div
+                    className="relative flex min-h-[390px] flex-col justify-end max-w-4xl p-5 md:min-h-[510px] md:p-9 lg:p-11 transition-all duration-400"
+                    style={{ opacity: isAnimating ? 0 : 1, transform: isAnimating ? "translateY(8px)" : "translateY(0)" }}
+                  >
+                    <span className="inline-flex self-start rounded-full bg-white/92 px-3 py-1.5 text-sm font-semibold text-primary">
+                      Manşet
+                    </span>
+                    <h3 className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-[1.12] tracking-tight text-white md:text-5xl">
+                      {lead.title}
+                    </h3>
+                    {lead.excerpt && (
+                      <p className="mt-4 max-w-2xl line-clamp-2 text-base leading-relaxed text-white/82 md:text-lg">
+                        {lead.excerpt}
+                      </p>
+                    )}
+                    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/72">
+                      {lead.authorName && <span className="font-semibold text-white">{lead.authorName}</span>}
+                      {lead.authorName && lead.publishedAt && <span aria-hidden>•</span>}
+                      {lead.publishedAt && <time dateTime={new Date(lead.publishedAt).toISOString()}>{formatDate(lead.publishedAt)}</time>}
+                    </div>
+                  </div>
+                </div>
+                <div className={depth.edge} aria-hidden="true" />
+              </StoryLink>
+            </LeadDepth>
           </div>
 
           {sideItems.length > 0 && (
