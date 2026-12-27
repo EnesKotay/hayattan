@@ -48,10 +48,10 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Netlify functions run on RHEL; leave out the build machine's Debian engine
-  // to keep the single server function small.
+  // Netlify functions run on RHEL with OpenSSL 3; leave out the other Prisma
+  // engines present on its build machine to keep the server function small.
   outputFileTracingExcludes: process.env.NETLIFY
-    ? { "/*": ["node_modules/.prisma/client/*debian*"] }
+    ? { "/*": ["node_modules/.prisma/client/*debian*", "node_modules/.prisma/client/*openssl-1.0*"] }
     : undefined,
   images: {
     // ResponsiveImage serves pre-generated R2 variants and bypasses the Vercel
