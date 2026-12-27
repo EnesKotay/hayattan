@@ -4,3 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # These are flagged as secrets in Netlify but hold public values (the site's
+  # own address, the bucket name) that legitimately appear in the code. Real
+  # credentials stay covered by the secret scanner.
+  SECRETS_SCAN_OMIT_KEYS = "AUTH_URL,R2_PUBLIC_BASE_URL,R2_BUCKET_NAME"
