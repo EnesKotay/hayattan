@@ -78,6 +78,7 @@ export function Header({ navItems: propNavItems }: { navItems?: NavItem[] }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={false}
                   transitionTypes={item.href === "/" ? ["book-back"] : ["book-forward"]}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={`relative block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${

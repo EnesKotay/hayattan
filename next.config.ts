@@ -48,6 +48,11 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Netlify functions run on RHEL; leave out the build machine's Debian engine
+  // to keep the single server function small.
+  outputFileTracingExcludes: process.env.NETLIFY
+    ? { "/*": ["node_modules/.prisma/client/*debian*"] }
+    : undefined,
   images: {
     // ResponsiveImage serves pre-generated R2 variants and bypasses the Vercel
     // optimizer for legacy images, preserving independence from quota limits.

@@ -2,7 +2,7 @@ import Link from "@/frontend/ui/PublicLink";
 import { repository } from "@/backend/modules/data/repository";
 import { isFotoğrafhanePageSlug, isBakisCategorySlug } from "@/backend/modules/categories/site-categories";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 export const metadata = {
   title: "Kategoriler",

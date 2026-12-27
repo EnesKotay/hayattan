@@ -110,7 +110,7 @@ async function getFeaturedYazilar(): Promise<HaberRow[]> {
 }
 
 // ISR - 60 saniyede bir yenile
-export const revalidate = 60;
+export const revalidate = 600;
 
 export default async function HomePage() {
   const [haberler, featuredYazilar, sonYazilar, yazarlar, adSlots, categoryLinks] = await runInBatches([

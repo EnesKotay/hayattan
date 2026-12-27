@@ -27,7 +27,8 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export const revalidate = 60;
+// Admin edits revalidate articles on demand; this only bounds scheduled changes.
+export const revalidate = 3600;
 
 // Build public article pages on first visit and reuse them for the ISR window.
 // Editorial previews remain under the authenticated, dynamic admin route.
